@@ -900,7 +900,7 @@ table.tr-t input[type=number]{width:120px; text-align:right;}
   <!-- ===================== TAB 6: TRÍCH TIỀN PT (bổ sung) ===================== -->
   <section class="tab" id="tab-trich">
   <div class="tr-root" id="trRoot">
-  <div class="tr-bar"><div class="t">Trích 6% cá nhân · phân bổ bộ phận hỗ trợ gián tiếp · chia tiền phẫu thuật mắt cho bác sĩ GMHS (BS 6 : nộp lại 4) · <b style="font-style:normal;color:var(--tr-accent)">Bản 22/11/2026 – v45</b></div>
+  <div class="tr-bar"><div class="t">Trích 6% cá nhân · phân bổ bộ phận hỗ trợ gián tiếp · chia tiền phẫu thuật mắt cho bác sĩ GMHS (BS 6 : nộp lại 4) · <b style="font-style:normal;color:var(--tr-accent)">Bản 07/12/2026 – v46</b></div>
     <div class="tr-month"><label for="trMonth">Kỳ tính</label><input type="text" id="trMonth" placeholder="Tháng 8/2026"><button class="tr-btn" id="trSavePeriod" type="button" style="background:var(--tr-good);border-color:var(--tr-good);margin-left:8px" title="Lưu toàn bộ file, ô tick và cấu hình của kỳ này">💾 Lưu kỳ tính</button><button class="tr-btn sec" id="trClose" type="button" title="Đóng thẻ 6 và quay về thẻ 1. Nhập dữ liệu">✕ Đóng · về trang chủ</button></div></div>
 
   <div id="trConfirm"></div>
@@ -1193,6 +1193,20 @@ table.tr-t input[type=number]{width:120px; text-align:right;}
 <div class="toast" id="toast"></div>
 
 <script>
+/* ===== Quy tắc đặt tên file: tiếng Việt có dấu, cách bằng dấu cách, không dùng _ hoặc - ===== */
+function tenFile(ten, ext){
+  let t=String(ten||'').normalize('NFC');
+  t=t.replace(/(\d{4})-(\d{2})-(\d{2})/g,(m,y,mo,d)=>d+'.'+mo+'.'+y);                 // 2026-11-01 → 01.11.2026
+  t=t.replace(/(^|[^\d.])(\d{4})-(\d{1,2})(?![\d.])/g,(m,a,y,mo)=>a+'tháng '+(+mo)+' năm '+y); // 2026-09 → tháng 9 năm 2026
+  t=t.replace(/(\d{1,2})\/(\d{1,2})\/(\d{4})/g,'$1.$2.$3');                            // 22/11/2026 → 22.11.2026
+  t=t.replace(/(\d{1,2})\/(\d{4})/g,'$1 năm $2');                                       // Tháng 9/2026 → Tháng 9 năm 2026
+  t=t.replace(/[\\/:*?"<>|]+/g,' ').replace(/[_\-–—]+/g,' ').replace(/\s+/g,' ').trim();
+  t=t.replace(/\b(tháng|Tháng) (tháng|Tháng) /g,'$1 ');
+  t=t.replace(/ Tháng (?=\d)/g,' tháng ');
+  return (t||'Tệp xuất')+'.'+ext;
+}
+function tenKy(m){ return String(m||'').trim() || 'kỳ chưa đặt tên'; }
+
 /* ============================================================
    CONSTANTS
    ============================================================ */
@@ -1998,7 +2012,7 @@ async function exportFullBackup(){
   const stamp = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `SaoLuu_BoiDuongPTTT_${stamp}.json`;
+  a.download = tenFile(`Sao lưu dữ liệu bồi dưỡng phẫu thuật thủ thuật ngày ${d.getDate()}.${d.getMonth()+1}.${d.getFullYear()} lúc ${String(d.getHours()).padStart(2,'0')} giờ ${String(d.getMinutes()).padStart(2,'0')}`,'json');
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
   try{ localStorage.setItem(BACKUP_TS_KEY, d.toISOString()); }catch(e){}
@@ -2662,7 +2676,7 @@ async function exportAllBatches(){
     usedNames.add(unique);
     XLSX.utils.book_append_sheet(wb, ws, unique);
   }
-  XLSX.writeFile(wb, `TatCaDuLieuGoc_${new Date().toISOString().slice(0,10)}.xlsx`);
+  XLSX.writeFile(wb, tenFile(`Tất cả dữ liệu gốc ngày ${new Date().toISOString().slice(0,10)}`,'xlsx'));
   toast('Đã xuất tất cả '+sorted.length+' đợt dữ liệu — mỗi đợt 1 sheet.');
 }
 
@@ -2707,7 +2721,7 @@ function renderBatchList(){
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Du lieu goc');
       const safeName = (full.filename||'batch').replace(/\.[^.]+$/,'').replace(/[^\w\-]+/g,'_');
-      XLSX.writeFile(wb, `DuLieuGoc_${safeName}_${full.from}_${full.to}.xlsx`);
+      XLSX.writeFile(wb, tenFile(`Dữ liệu gốc ${(full.filename||'đợt nhập').replace(/\.[^.]+$/,'')} từ ${full.from} đến ${full.to}`,'xlsx'));
       toast('Đã xuất dữ liệu gốc của đợt "'+full.filename+'".');
     });
     wrap.querySelector('button[data-id]').addEventListener('click', async ()=>{
@@ -3321,7 +3335,7 @@ function exportCaseLookupExcel(){
   const ws = XLSX.utils.aoa_to_sheet(wsData);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Tra cuu ca nhan');
-  XLSX.writeFile(wb, `TraCuu_${name.replace(/\s+/g,'_')}_${from}_${to}.xlsx`);
+  XLSX.writeFile(wb, tenFile(`Tra cứu bồi dưỡng ${name} từ ${from} đến ${to}`,'xlsx'));
   toast('Đã xuất file Excel tra cứu.');
 }
 let CASE_LOOKUP_CACHE = null;
@@ -3365,7 +3379,7 @@ function exportInfoFlagExcel(){
   const ws = XLSX.utils.aoa_to_sheet(wsData);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Doi chieu Ma QD 12-14');
-  XLSX.writeFile(wb, `DoiChieu_MaQD_12_14_${from}_${to}.xlsx`);
+  XLSX.writeFile(wb, tenFile(`Đối chiếu ca mã QĐ 12 và 14 từ ${from} đến ${to}`,'xlsx'));
   toast('Đã xuất file Excel — đối chiếu các ca thuộc Mã QĐ 12/14.');
 }
 
@@ -3384,7 +3398,7 @@ function exportExemptExcel(){
   const ws = XLSX.utils.aoa_to_sheet(wsData);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Danh sach mien tru');
-  XLSX.writeFile(wb, `DanhSachMienTru_${from}_${to}.xlsx`);
+  XLSX.writeFile(wb, tenFile(`Danh sách miễn trừ từ ${from} đến ${to}`,'xlsx'));
   toast('Đã xuất file Excel — đối chiếu với bảng gốc và bảng đã cắt tiền.');
 }
 
@@ -3631,7 +3645,7 @@ function exportExcel(){
   ws['!cols'] = (view.mode==='all' && detail) ? [{wch:6},{wch:28},{wch:18},{wch:18},{wch:22},{wch:22}] : [{wch:6},{wch:28},{wch:22},{wch:22}];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Tong hop');
-  XLSX.writeFile(wb, `BangBoiDuong_${from}_${to}${view.mode==='all'?'':'_'+view.mode.toUpperCase()}.xlsx`);
+  XLSX.writeFile(wb, tenFile(`Bảng tổng hợp bồi dưỡng phẫu thuật thủ thuật${({all:'',gm:' nhóm gây mê',dc:' nhóm dụng cụ'}[view.mode]||'')} từ ${from} đến ${to}`,'xlsx'));
   toast('Đã xuất file Excel.');
 }
 
@@ -3766,7 +3780,7 @@ async function exportZaloExcel(){
     }
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, groupMode.toUpperCase());
-    XLSX.writeFile(wb, `BoiDuong_${groupMode.toUpperCase()}_${ctx.from}_${ctx.to}.xlsx`);
+    XLSX.writeFile(wb, tenFile(`Bồi dưỡng phẫu thuật thủ thuật${({all:'',gm:' nhóm gây mê',dc:' nhóm dụng cụ'}[groupMode]||'')} từ ${ctx.from} đến ${ctx.to}`,'xlsx'));
     toast('Đã xuất file Excel gọn — mở lên chụp ảnh hoặc gửi trực tiếp qua Zalo.');
     return;
   }
@@ -3831,7 +3845,7 @@ async function exportZaloExcel(){
 
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'GM-DC');
-  XLSX.writeFile(wb, `BoiDuong_GM_DC_${ctx.from}_${ctx.to}.xlsx`);
+  XLSX.writeFile(wb, tenFile(`Bồi dưỡng phẫu thuật thủ thuật nhóm gây mê và dụng cụ từ ${ctx.from} đến ${ctx.to}`,'xlsx'));
   toast('Đã xuất file Excel gọn — mở lên chụp ảnh hoặc gửi trực tiếp qua Zalo.');
 }
 
@@ -3881,7 +3895,7 @@ async function exportZaloWord(){
     const blob = new Blob(['\ufeff', html], {type:'application/msword'});
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `BoiDuong_${groupMode.toUpperCase()}_${ctx.from}_${ctx.to}.doc`;
+    link.download = tenFile(`Bồi dưỡng phẫu thuật thủ thuật${({all:'',gm:' nhóm gây mê',dc:' nhóm dụng cụ'}[groupMode]||'')} từ ${ctx.from} đến ${ctx.to}`,'doc');
     link.click();
     toast('Đã xuất file Word gọn.');
     return;
@@ -3920,7 +3934,7 @@ async function exportZaloWord(){
   const blob = new Blob(['\ufeff', html], {type:'application/msword'});
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
-  link.download = `BoiDuong_GM_DC_${ctx.from}_${ctx.to}.doc`;
+  link.download = tenFile(`Bồi dưỡng phẫu thuật thủ thuật nhóm gây mê và dụng cụ từ ${ctx.from} đến ${ctx.to}`,'doc');
   link.click();
   toast('Đã xuất file Word gọn — mở lên chụp ảnh hoặc gửi trực tiếp qua Zalo.');
 }
@@ -3983,7 +3997,7 @@ function exportWord(){
   const blob = new Blob(['\ufeff', html], {type:'application/msword'});
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
-  link.download = `BangBoiDuong_${from}_${to}${view.mode==='all'?'':'_'+view.mode.toUpperCase()}.doc`;
+  link.download = tenFile(`Bảng tổng hợp bồi dưỡng phẫu thuật thủ thuật${({all:'',gm:' nhóm gây mê',dc:' nhóm dụng cụ'}[view.mode]||'')} từ ${from} đến ${to}`,'doc');
   link.click();
   toast('Đã xuất file Word.');
 }
@@ -4089,7 +4103,7 @@ function exportMonthlyExcel(){
   const ws = XLSX.utils.aoa_to_sheet(wsData);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Tong thu theo thang');
-  XLSX.writeFile(wb, `TongThuTheoThang_${from}_${to}.xlsx`);
+  XLSX.writeFile(wb, tenFile(`Tổng thu theo tháng từ ${from} đến ${to}`,'xlsx'));
   toast('Đã xuất file Excel.');
 }
 
@@ -4321,7 +4335,7 @@ function exportIncomePreviewExcel(){
   const ws = XLSX.utils.aoa_to_sheet(wsData);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Xem truoc thu nhap');
-  XLSX.writeFile(wb, `XemTruocThuNhap_${INCOME_PENDING.month}_${filterLabel}.xlsx`);
+  XLSX.writeFile(wb, tenFile(`Xem trước thu nhập thực tế ${INCOME_PENDING.month} ${({all:'tất cả',gm:'nhóm gây mê',dc:'nhóm dụng cụ',khac:'nhóm khác',unmatched:'không thuộc danh mục'}[document.getElementById('incomePreviewFilter').value]||'tất cả')}`,'xlsx'));
   toast('Đã xuất file Excel.');
 }
 
@@ -4355,7 +4369,7 @@ function exportIncomePreviewWord(){
   const blob = new Blob(['\ufeff', html], {type:'application/msword'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url; a.download = `XemTruocThuNhap_${INCOME_PENDING.month}_${filterLabel}.doc`;
+  a.href = url; a.download = tenFile(`Xem trước thu nhập thực tế ${INCOME_PENDING.month} ${({all:'tất cả',gm:'nhóm gây mê',dc:'nhóm dụng cụ',khac:'nhóm khác',unmatched:'không thuộc danh mục'}[document.getElementById('incomePreviewFilter').value]||'tất cả')}`,'doc');
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   URL.revokeObjectURL(url);
   toast('Đã xuất file Word.');
@@ -4524,7 +4538,7 @@ async function downloadIncomeBatch(id){
   const ws = XLSX.utils.aoa_to_sheet(wsData);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Thu nhap thuc te');
-  XLSX.writeFile(wb, `ThuNhapThucTe_${batch.month}.xlsx`);
+  XLSX.writeFile(wb, tenFile(`Thu nhập thực tế ${batch.month}`,'xlsx'));
 }
 
 function incomeMonthsBetween(fromM, toM){
@@ -4648,7 +4662,7 @@ function exportIncomeStatsExcel(){
   const ws = XLSX.utils.aoa_to_sheet(wsData);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Thong ke thu nhap');
-  XLSX.writeFile(wb, `ThongKeThuNhapThucTe_${res.from}_${res.to}_${filterLabel}.xlsx`);
+  XLSX.writeFile(wb, tenFile(`Thống kê thu nhập thực tế từ ${res.from} đến ${res.to} ${({all:'tất cả',gm:'nhóm gây mê',dc:'nhóm dụng cụ',khac:'nhóm khác'}[modeEl?modeEl.value:'all']||'tất cả')}`,'xlsx'));
   toast('Đã xuất file Excel.');
 }
 
@@ -5130,7 +5144,7 @@ async function exportDSACD(DS){
   [[1,3,'NGƯỜI LẬP BẢNG'],[4,6,'BAN CHẤP HÀNH CÔNG ĐOÀN KHOA'],[7,NC,'TRƯỞNG KHOA']].forEach(([c1,c2,t])=>{ line(R,t,{bold:true},c1,c2); line(R+1,'(Ký, ghi rõ họ tên)',{italic:true,size:11},c1,c2); });
   ws.pageSetup.printTitlesRow='9:9'; ws.pageSetup.printArea='A1:J'+(R+5); ws.pageSetup.horizontalCentered=true; ws.views=[{state:'frozen',ySplit:9}];
   try{ const buf=await wb.xlsx.writeBuffer(); const el=document.createElement('a'); el.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
-    el.download='DSA_ThuChi_CongDoan_'+(m||'ky').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').replace(/[^\dA-Za-z]+/g,'_')+'.xlsx'; document.body.appendChild(el); el.click(); el.remove(); toast('Đã xuất bảng thu – chi DSA'); }
+    el.download=tenFile('Bảng thu chi tiền phòng DSA qua công đoàn khoa '+tenKy(m),'xlsx'); document.body.appendChild(el); el.click(); el.remove(); toast('Đã xuất bảng thu – chi DSA'); }
   catch(e){ toast('Trình duyệt chặn tải file — dùng nút “Sao chép bảng”'); }
 }
 async function exportDSA(){
@@ -5203,7 +5217,7 @@ async function exportDSA(){
   [[1,4,'NGƯỜI LẬP BẢNG'],[5,8,'BAN CHẤP HÀNH CÔNG ĐOÀN KHOA'],[9,NC,'TRƯỞNG KHOA']].forEach(([c1,c2,t])=>{ line(R,t,{bold:true},c1,c2); line(R+1,'(Ký, ghi rõ họ tên)',{italic:true,size:11},c1,c2); });
   ws.pageSetup.printTitlesRow='9:9'; ws.pageSetup.printArea='A1:M'+(R+5); ws.pageSetup.horizontalCentered=true; ws.views=[{state:'frozen',ySplit:9}];
   try{ const buf=await wb.xlsx.writeBuffer(); const el=document.createElement('a'); el.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
-    el.download='DSA_ChiaTien_DoiTru_'+(m||'ky').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').replace(/[^\dA-Za-z]+/g,'_')+'.xlsx'; document.body.appendChild(el); el.click(); el.remove(); toast('Đã xuất bảng DSA'); }
+    el.download=tenFile('Bảng chia tiền phòng DSA '+tenKy(m),'xlsx'); document.body.appendChild(el); el.click(); el.remove(); toast('Đã xuất bảng DSA'); }
   catch(e){ toast('Trình duyệt chặn tải file — dùng nút “Sao chép bảng”'); }
 }
 /* ---------------- LƯU KỲ TÍNH (mỗi tháng một bản) ---------------- */
@@ -5400,7 +5414,7 @@ async function exportTN(mode){
   sign.forEach(([col,txt])=>{ const c=ws.getCell(sr,col); c.value=txt; c.font=font({bold:true}); c.alignment={horizontal:'center'}; const d=ws.getCell(sr+1,col); d.value='(Ký, ghi rõ họ tên)'; d.font=font({italic:true,size:11}); d.alignment={horizontal:'center'}; });
   if(hasStaff) ws.pageSetup.printTitlesRow='9:10';
   ws.pageSetup.printArea='A1:'+Lc(NC)+(R+3); ws.pageSetup.horizontalCentered=true;
-  const fname=(mode==='all'?'ThucNhan_NhanVien_': mode==='support'?'Chi_HoTro_HoLy_CongDoan_':'ThucNhan_TheoNhom_')+(m||'ky').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').replace(/[^\dA-Za-z]+/g,'_')+'.xlsx';
+  const fname=tenFile((mode==='all'?'Bảng thực nhận nhân viên ': mode==='support'?'Bảng chi hỗ trợ gián tiếp hộ lý công đoàn ':'Bảng thực nhận theo nhóm ')+tenKy(m),'xlsx');
   try{ const buf=await wb.xlsx.writeBuffer(); const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
     const el=document.createElement('a'); el.href=URL.createObjectURL(blob); el.download=fname; document.body.appendChild(el); el.click(); el.remove();
     setTimeout(()=>URL.revokeObjectURL(el.href),4000); toast('Đã xuất '+fname); }
@@ -5490,7 +5504,7 @@ async function exportDanhLai(){
   [[1,4,'NGƯỜI LẬP BẢNG'],[6,9,'BAN CHẤP HÀNH CÔNG ĐOÀN KHOA'],[11,NC,'TRƯỞNG KHOA']].forEach(([c1,c2,t])=>{ line(R,t,{bold:true},c1,c2); line(R+1,'(Ký, ghi rõ họ tên)',{italic:true,size:11},c1,c2); });
   ws.pageSetup.printTitlesRow=H1+':'+H3; ws.pageSetup.printArea='A1:'+Lc(NC)+(R+5); ws.pageSetup.horizontalCentered=true; ws.views=[{state:'frozen',ySplit:H3,xSplit:2}];
   try{ const buf=await wb.xlsx.writeBuffer(); const el=document.createElement('a'); el.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
-    el.download='DanhLai_ChiLai_CongDoan_'+(m||'ky').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[đĐ]/g,'d').replace(/[^\dA-Za-z]+/g,'_')+'.xlsx'; document.body.appendChild(el); el.click(); el.remove(); toast('Đã xuất bảng đánh lại – chi lại'); }
+    el.download=tenFile('Bảng đánh lại về công đoàn và chi lại '+tenKy(m),'xlsx'); document.body.appendChild(el); el.click(); el.remove(); toast('Đã xuất bảng đánh lại – chi lại'); }
   catch(e){ toast('Trình duyệt chặn tải file — dùng nút “Sao chép bảng”'); }
 }
 async function exportThu(){
@@ -5561,7 +5575,7 @@ async function exportThu(){
   const sr=R+1; [[2,'Người lập bảng'],[6,'Trưởng khoa']].forEach(([col,txt])=>{ const c=ws.getCell(sr,col); c.value=txt; c.font=font({bold:true}); c.alignment={horizontal:'center'}; const d=ws.getCell(sr+1,col); d.value='(Ký, ghi rõ họ tên)'; d.font=font({italic:true,size:11}); d.alignment={horizontal:'center'}; });
   ws.pageSetup.printArea='A1:G'+(sr+4); ws.pageSetup.printTitlesRow='7:7'; ws.pageSetup.horizontalCentered=true;
   try{ const buf=await wb.xlsx.writeBuffer(); const el=document.createElement('a'); el.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
-    el.download='ThuTien_TrichNop_'+(m||'ky').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[đĐ]/g,'d').replace(/[^\dA-Za-z]+/g,'_')+'.xlsx'; document.body.appendChild(el); el.click(); el.remove(); toast('Đã xuất bảng thu tiền'); }
+    el.download=tenFile('Bảng thu tiền trích nộp '+tenKy(m),'xlsx'); document.body.appendChild(el); el.click(); el.remove(); toast('Đã xuất bảng thu tiền'); }
   catch(e){ toast('Trình duyệt chặn tải file — dùng nút “Sao chép bảng”'); }
 }
 function exportTNPlain(){
@@ -5583,7 +5597,7 @@ function exportTNPlain(){
   ['E','F','G','H','I','J','K','L'].forEach((c,k)=>set(c,RT,`SUM(${c}${a}:${c}${z})`,[t.mat,t.khac,t.amt,t.trich,t.nop,t.nopTong,t.gm,t.thuc][k]));
   ws['!cols']=[5,24,14,13,13,14,15,13,13,14,13,15,30].map(w=>({wch:w}));
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Thuc nhan');
-  try{ XLSX.writeFile(wb,'ThucNhan_NhanVien_'+(m||'ky').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').replace(/[^\dA-Za-z]+/g,'_')+'.xlsx'); toast('Đã xuất file thực nhận'); }catch(e){ toast('Trình duyệt chặn tải file — dùng nút “Sao chép bảng”'); }
+  try{ XLSX.writeFile(wb,tenFile('Bảng thực nhận nhân viên '+tenKy(m),'xlsx')); toast('Đã xuất file thực nhận'); }catch(e){ toast('Trình duyệt chặn tải file — dùng nút “Sao chép bảng”'); }
 }
 const DEFAULT_DC_RATES=(()=>{ const b={PDB:[400000,240000],P1:[180000,140000],P2:[100000,60000],P3:[60000,40000]}, r={};
   Object.keys(b).forEach(k=>r[k]={trong:b[k][0],ngoai:b[k][1]});
@@ -5630,7 +5644,7 @@ async function exportDC(){
   tr.getCell(2).value='Cộng ('+D.list.length+' người)';
   const sr=R+2; [[2,'Người lập bảng'],[6,'Điều dưỡng trưởng'],[10,'Trưởng khoa']].forEach(([col,txt])=>{ const c=ws.getCell(sr,col); c.value=txt; c.font=font({bold:true}); c.alignment={horizontal:'center'}; const d=ws.getCell(sr+1,col); d.value='(Ký, ghi rõ họ tên)'; d.font=font({italic:true,size:11}); d.alignment={horizontal:'center'}; });
   try{ const buf=await wb.xlsx.writeBuffer(); const el=document.createElement('a'); el.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
-    el.download='DungCu_Mat_'+(m||'ky').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[đĐ]/g,'d').replace(/[^\dA-Za-z]+/g,'_')+'.xlsx'; document.body.appendChild(el); el.click(); el.remove(); toast('Đã xuất bảng dụng cụ mắt'); }
+    el.download=tenFile('Bảng chia tiền phẫu thuật mắt cho nhóm dụng cụ '+tenKy(m),'xlsx'); document.body.appendChild(el); el.click(); el.remove(); toast('Đã xuất bảng dụng cụ mắt'); }
   catch(e){ toast('Trình duyệt chặn tải file — dùng nút “Sao chép bảng”'); }
 }
 let LAST=null;
@@ -5668,7 +5682,7 @@ function exportXlsx(){
   XLSX.utils.book_append_sheet(wb,sheet(s4,[6,28,14,14,24]),'Mat - Thuc nhan');
   const s5=[['STT','Ngày','Bệnh nhân','Dịch vụ','Loại','GM chính','GM phụ','Mã TT50','Tiền BS']].concat(E.cases.map((c,i)=>[i+1,c.d,c.bn,c.dv,c.loai,c.gmc,c.gmp,c.tt,c.amt]));
   XLSX.utils.book_append_sheet(wb,sheet(s5,[6,12,24,50,6,22,22,14,12]),'Chi tiet ca mat');
-  try{ XLSX.writeFile(wb,'TrichTienPT_'+(m||'ky').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').replace(/[^\dA-Za-z]+/g,'_')+'.xlsx'); toast('Đã xuất Excel'); }
+  try{ XLSX.writeFile(wb,tenFile('Bảng trích tiền phẫu thuật '+tenKy(m),'xlsx')); toast('Đã xuất Excel'); }
   catch(e){ toast('Trình duyệt chặn tải file — dùng nút “Sao chép bảng”'); }
 }
 
@@ -5781,7 +5795,7 @@ function bindAll(){
   $('trExpSel').addEventListener('change',e=>{ const k=e.target.dataset.exp; if(!k) return; CFG.expSel=expSel(); CFG.expSel[k]=e.target.checked; persist(); });
   $('trExpSel').addEventListener('click',e=>{ const a=e.target.closest('[data-expall]'); if(!a) return; e.preventDefault(); CFG.expSel={}; EXP_GROUPS.forEach(([k])=>CFG.expSel[k]=a.dataset.expall==='1'); persist(); renderExpSel(); }); $('trExportSUP2').addEventListener('click',()=>exportTN('support'));
   $('trClearData').addEventListener('click',()=>confirmBox('Xoá các file đã nạp? Cấu hình nhân sự giữ nguyên.',()=>{ DATA={fin:null,his:null,dsa:null}; save(KEY_DATA,DATA); persist(); renderAll(); toast('Đã xoá dữ liệu file'); }));
-  $('trBackup').addEventListener('click',()=>{ try{ const b=new Blob([JSON.stringify(CFG,null,1)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='CauHinh_TrichTienPT.json'; a.click(); toast('Đã tải file cấu hình'); }catch(e){ toast('Trình duyệt chặn tải file'); } });
+  $('trBackup').addEventListener('click',()=>{ try{ const b=new Blob([JSON.stringify(CFG,null,1)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=tenFile('Sao lưu cấu hình trích tiền phẫu thuật '+tenKy(CFG.month),'json'); a.click(); toast('Đã tải file cấu hình'); }catch(e){ toast('Trình duyệt chặn tải file'); } });
   $('trRestoreBtn').addEventListener('click',()=>$('trRestore').click());
   $('trRestore').addEventListener('change',e=>{ const f=e.target.files[0]; if(!f) return; const fr=new FileReader(); fr.onload=()=>{ try{ CFG=Object.assign(defaultCfg(),JSON.parse(fr.result)); persist(); STARTED=false; start(); }catch(err){ toast('File cấu hình không hợp lệ'); } }; fr.readAsText(f); });
 }
