@@ -271,6 +271,18 @@ table.tr-t input[type=number]{width:120px; text-align:right;}
 </head>
 <body>
 
+<div id="pwBox" style="display:none; position:fixed; inset:0; background:rgba(20,48,74,.6); align-items:center; justify-content:center; z-index:998;">
+  <div style="background:#fffdf8; border-radius:10px; padding:26px 30px; max-width:420px; width:90%;">
+    <h2 style="margin-top:0;">Đổi mật khẩu Admin</h2>
+    <label>Mật khẩu hiện tại</label><input type="password" id="pwOld" autocomplete="current-password">
+    <label>Mật khẩu mới (ít nhất 10 ký tự)</label><input type="password" id="pwNew" autocomplete="new-password">
+    <label>Nhập lại mật khẩu mới</label><input type="password" id="pwNew2" autocomplete="new-password">
+    <div id="pwErr" role="alert" style="color:var(--bad); font-size:13px; min-height:20px; margin-top:6px;"></div>
+    <p class="muted">App sẽ tải về file index.html mới. Thay file này lên GitHub thì mật khẩu mới có hiệu lực trên mọi máy.</p>
+    <button class="btn" id="pwSave">Tạo file index.html mới</button>
+    <button class="btn secondary" id="pwCancel">Hủy</button>
+  </div>
+</div>
 <div id="loginGate" style="position:fixed; inset:0; background:var(--navy); display:flex; align-items:center; justify-content:center; z-index:999; font-family:'Times New Roman',Times,serif;">
   <div style="background:#fffdf8; border-radius:10px; padding:34px 36px; max-width:420px; width:90%; text-align:center; box-shadow:0 10px 40px rgba(0,0,0,.35);">
     <h1 style="font-size:19px; color:var(--navy); margin:0 0 4px;">Bồi dưỡng Phẫu thuật – Thủ thuật</h1>
@@ -304,6 +316,7 @@ table.tr-t input[type=number]{width:120px; text-align:right;}
       <div class="sub" style="margin-top:4px;">
         <span class="pill" id="roleBadge">—</span>
         <button class="btn secondary small" id="btnLogout" style="margin-left:6px;">Đổi vai trò</button>
+        <button class="btn secondary small" id="btnChangePw" style="margin-left:6px;display:none;">Đổi mật khẩu</button>
         <button class="btn secondary small" id="btnSignOut" style="margin-left:6px;" title="Đăng xuất: xoá vai trò đã nhớ trên máy này, lần sau phải chọn lại vai trò">⏻ Đăng xuất</button>
       </div>
     </div>
@@ -918,7 +931,7 @@ table.tr-t input[type=number]{width:120px; text-align:right;}
   <!-- ===================== TAB 6: TRÍCH TIỀN PT (bổ sung) ===================== -->
   <section class="tab" id="tab-trich">
   <div class="tr-root" id="trRoot">
-  <div class="tr-bar"><div class="t">Trích 6% cá nhân · phân bổ bộ phận hỗ trợ gián tiếp · chia tiền phẫu thuật mắt cho bác sĩ GMHS (BS 6 : nộp lại 4) · <b style="font-style:normal;color:var(--tr-accent)">Bản 26/12/2026 – v47</b></div>
+  <div class="tr-bar"><div class="t">Trích 6% cá nhân · phân bổ bộ phận hỗ trợ gián tiếp · chia tiền phẫu thuật mắt cho bác sĩ GMHS (BS 6 : nộp lại 4) · <b style="font-style:normal;color:var(--tr-accent)">Bản 27/12/2026 – v49</b></div>
     <div class="tr-month"><label for="trMonth">Kỳ tính</label><span class="tr-mwrap"><input type="text" id="trMonth" placeholder="Chọn tháng" autocomplete="off" title="Bấm để chọn tháng trên lịch, hoặc gõ tay"><button type="button" id="trMonthBtn" aria-label="Mở lịch chọn tháng" title="Mở lịch chọn tháng">📅</button><div id="trMonthPop" hidden></div></span><button class="tr-btn" id="trSavePeriod" type="button" style="background:var(--tr-good);border-color:var(--tr-good);margin-left:8px" title="Lưu toàn bộ file, ô tick và cấu hình của kỳ này">💾 Lưu kỳ tính</button><button class="tr-btn sec" id="trClose" type="button" title="Đóng thẻ 6 và quay về thẻ 1. Nhập dữ liệu">✕ Đóng · về trang chủ</button></div></div>
 
   <div id="trConfirm"></div>
@@ -2021,12 +2034,15 @@ async function exportFullBackup(){
   BATCH_INDEX.forEach(b=>keySet.add('batch:'+b.id));
   INCOME_INDEX.forEach(b=>keySet.add('income:'+b.id));
   const entries = {};
+  // Vai trò User: không xuất số liệu thẻ 5 (Thu nhập thực tế) và thẻ 6 (Trích tiền PT) ra file sao lưu
+  const laUser = CURRENT_ROLE!=='admin';
   for(const k of keySet){
+    if(laUser && (k.startsWith('trich:') || k.startsWith('income:'))) continue;
     const v = await sGet(k);
     if(v!==null && v!==undefined) entries[k] = v;
   }
   const payload = {app:'boiduong_pttt', version:1, exportedAt:new Date().toISOString(), origin:location.origin+location.pathname,
-    counts:{batches:BATCH_INDEX.length, income:INCOME_INDEX.length}, entries};
+    counts:{batches:BATCH_INDEX.length, income:laUser?0:INCOME_INDEX.length}, entries};
   const blob = new Blob([JSON.stringify(payload)], {type:'application/json'});
   const d = new Date();
   const stamp = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
@@ -2037,7 +2053,7 @@ async function exportFullBackup(){
   setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
   try{ localStorage.setItem(BACKUP_TS_KEY, d.toISOString()); }catch(e){}
   renderStorageStatus();
-  toast(`Đã sao lưu ${BATCH_INDEX.length} đợt PT-TT và ${INCOME_INDEX.length} đợt thu nhập. Hãy cất file .json vào Google Drive hoặc Zalo cá nhân.`, 7000);
+  toast(`Đã sao lưu ${BATCH_INDEX.length} đợt PT-TT${laUser?'':` và ${INCOME_INDEX.length} đợt thu nhập`}. Hãy cất file .json vào Google Drive hoặc Zalo cá nhân.${laUser?' Bản sao lưu này KHÔNG gồm thẻ 5 và thẻ 6 — cần Admin sao lưu.':''}`, 7000);
 }
 
 async function importFullBackup(file){
@@ -2198,7 +2214,8 @@ async function init(){
    PHÂN QUYỀN ADMIN / USER
    - Đây là khoá thao tác mềm phía trình duyệt (ẩn/khoá menu cấu hình),
      KHÔNG phải cơ chế bảo mật dữ liệu. Đổi mật khẩu Admin bằng cách
-     sửa hằng số ADMIN_PASSWORD bên dưới.
+     nút "Đổi mật khẩu" (vai trò Admin): app tạo file index.html mới để thay lên GitHub.
+     Mã nguồn chỉ chứa mã băm (PBKDF2), không chứa mật khẩu.
    - Kho "đợt dữ liệu" (batches) của User và Admin được lưu ĐỘC LẬP
      (batches:index:user / batches:index:admin) để hai vai trò nhập
      dữ liệu ở các thời điểm khác nhau KHÔNG ghi đè mất dữ liệu của nhau.
@@ -2207,9 +2224,62 @@ async function init(){
    - Riêng Cấu hình (đơn giá, danh mục nhân viên...) vẫn dùng CHUNG 1 kho
      (config:main) và chỉ Admin có quyền chỉnh sửa, như trước giờ.
    ============================================================ */
-const ADMIN_PASSWORD = 'gmhs2026';
+const ADMIN_HASH = '600000:157ee935b098bf665cda73a116b7ad71:5b3192833c5c7ac2c269c7909238c60fcb0fa23979a18af40936c8470a97b7cb';
 const ROLE_KEY = 'boiduong_pttt_role';
 let CURRENT_ROLE = 'user';
+
+/* Phiên Admin: chỉ nhớ trong thẻ trình duyệt đang mở; đóng quá 5 phút thì phải nhập lại mật khẩu */
+const ADMIN_SESSION_KEY = 'boiduong_pttt_admin_session';
+const ADMIN_SESSION_GAP = 5*60*1000;
+function adminSessionTouch(){ try{ if(CURRENT_ROLE==='admin') sessionStorage.setItem(ADMIN_SESSION_KEY, String(Date.now())); }catch(e){} }
+function adminSessionClear(){ try{ sessionStorage.removeItem(ADMIN_SESSION_KEY); }catch(e){} }
+function adminSessionAlive(){ try{ const t=+sessionStorage.getItem(ADMIN_SESSION_KEY); return !!t && Date.now()-t < ADMIN_SESSION_GAP; }catch(e){ return false; } }
+setInterval(adminSessionTouch, 20000);
+window.addEventListener('pagehide', adminSessionTouch);
+
+async function pwDerive(pass, saltHex, iter){
+  const salt = new Uint8Array(saltHex.match(/../g).map(x=>parseInt(x,16)));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt, iterations:iter}, key, 256);
+  return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function checkAdminPass(pass){
+  const [iter, salt, hash] = ADMIN_HASH.split(':');
+  return (await pwDerive(pass, salt, +iter)) === hash;
+}
+
+/* Đổi mật khẩu: tạo index.html mới chứa mã băm mới */
+function setupChangePassword(){
+  const $id = x=>document.getElementById(x), box=$id('pwBox'), err=$id('pwErr'), ok=$id('pwSave');
+  const close = ()=>{ box.style.display='none'; ['pwOld','pwNew','pwNew2'].forEach(x=>$id(x).value=''); err.textContent=''; };
+  $id('btnChangePw').addEventListener('click', ()=>{ if(CURRENT_ROLE!=='admin') return; box.style.display='flex'; $id('pwOld').focus(); });
+  $id('pwCancel').addEventListener('click', close);
+  ok.addEventListener('click', async ()=>{
+    if(CURRENT_ROLE!=='admin') return close();
+    const o=$id('pwOld').value, n=$id('pwNew').value;
+    err.textContent='';
+    if(n.length<10){ err.textContent='Mật khẩu mới cần ít nhất 10 ký tự.'; return; }
+    if(n!==$id('pwNew2').value){ err.textContent='Hai lần nhập mật khẩu mới không giống nhau.'; return; }
+    if(n===o){ err.textContent='Mật khẩu mới phải khác mật khẩu hiện tại.'; return; }
+    ok.disabled=true;
+    try{
+      if(!(await checkAdminPass(o))){ err.textContent='Mật khẩu hiện tại không đúng.'; return; }
+      let html;
+      try{ const r=await fetch(location.pathname, {cache:'no-store'}); if(!r.ok) throw 0; html=await r.text(); }
+      catch(e){ err.textContent='Không tải được mã nguồn. Hãy mở app từ địa chỉ GitHub và kiểm tra mạng.'; return; }
+      const line = /const ADMIN_HASH = '[0-9a-f:]+';/;
+      if(!line.test(html)){ err.textContent='Không tìm thấy vị trí mật khẩu trong mã nguồn. Hãy bấm Ctrl + F5 rồi thử lại.'; return; }
+      const salt=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
+      const hash=await pwDerive(n, salt, 600000);
+      html=html.replace(line, ()=>`const ADMIN_HASH = '600000:${salt}:${hash}';`);
+      const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([html],{type:'text/html'})); a.download='index.html';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+      close();
+      alert('Đã tạo file index.html chứa mật khẩu mới.\n\nHãy thay file này lên GitHub. Mật khẩu mới CHỈ có hiệu lực sau khi thay file; trước đó vẫn dùng mật khẩu cũ.');
+    } catch(e){ err.textContent='Chưa đổi được mật khẩu: '+(e.message||e); }
+    finally{ ok.disabled=false; }
+  });
+}
 
 function applyRolePermissions(){
   const isAdmin = CURRENT_ROLE === 'admin';
@@ -2221,6 +2291,7 @@ function applyRolePermissions(){
   navConfigBtn.style.display = isAdmin ? '' : 'none';
   const navIncomeBtn = document.getElementById('navIncomeBtn');
   navIncomeBtn.style.display = isAdmin ? '' : 'none';
+  document.getElementById('btnChangePw').style.display = isAdmin ? '' : 'none';
   if(!isAdmin){
     const activeTab = document.querySelector('nav.tabs button.active');
     if(activeTab && (activeTab.dataset.tab==='config' || activeTab.dataset.tab==='income')){
@@ -2241,14 +2312,20 @@ function setupLoginGate(){
     errEl.style.display = 'none';
   });
 
-  document.getElementById('btnLogin').addEventListener('click', ()=>{
+  document.getElementById('btnLogin').addEventListener('click', async ()=>{
     const role = roleSelect.value;
-    if(role==='admin' && passInput.value !== ADMIN_PASSWORD){
-      errEl.style.display = 'block';
-      return;
+    if(role==='admin'){
+      const btn = document.getElementById('btnLogin');
+      let dung = false;
+      btn.disabled = true;
+      try{ dung = await checkAdminPass(passInput.value); }catch(e){ console.error(e); }
+      btn.disabled = false;
+      if(!dung){ errEl.style.display = 'block'; return; }
     }
     CURRENT_ROLE = role;
-    localStorage.setItem(ROLE_KEY, role);
+    // Chỉ nhớ lâu dài vai trò User; Admin chỉ nhớ trong phiên
+    if(role==='admin'){ localStorage.removeItem(ROLE_KEY); adminSessionTouch(); }
+    else { localStorage.setItem(ROLE_KEY, role); adminSessionClear(); }
     gate.style.display = 'none';
     passInput.value = '';
     errEl.style.display = 'none';
@@ -2263,10 +2340,16 @@ function setupLoginGate(){
     gate.style.display = 'flex';
   });
 
-  const saved = localStorage.getItem(ROLE_KEY);
+  passInput.addEventListener('keydown', e=>{ if(e.key==='Enter') document.getElementById('btnLogin').click(); });
+  setupChangePassword();
+
+  let saved = localStorage.getItem(ROLE_KEY);
+  if(saved==='admin'){ localStorage.removeItem(ROLE_KEY); saved = null; } // bản cũ nhớ Admin lâu dài: bỏ
+  if(adminSessionAlive()) saved = 'admin'; else adminSessionClear();
   if(saved==='admin' || saved==='user'){
     CURRENT_ROLE = saved;
     gate.style.display = 'none';
+    adminSessionTouch();
   }
   applyRolePermissions();
 }
@@ -5900,6 +5983,7 @@ if(navBtn) navBtn.addEventListener('click',()=>{ if(!STARTED) start(); else rend
 (function(){ const so=document.getElementById('btnSignOut'); if(!so) return;
   so.addEventListener('click',()=>{
     try{ localStorage.removeItem('boiduong_pttt_role'); }catch(e){}
+    try{ adminSessionClear(); }catch(e){}
     try{ CURRENT_ROLE='user'; }catch(e){}
     try{ applyRolePermissions(); }catch(e){}
     const b=document.querySelector('nav.tabs button[data-tab="import"]'); if(b) b.click();
