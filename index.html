@@ -278,8 +278,8 @@ table.tr-t input[type=number]{width:120px; text-align:right;}
     <label>Mật khẩu mới (ít nhất 10 ký tự)</label><input type="password" id="pwNew" autocomplete="new-password">
     <label>Nhập lại mật khẩu mới</label><input type="password" id="pwNew2" autocomplete="new-password">
     <div id="pwErr" role="alert" style="color:var(--bad); font-size:13px; min-height:20px; margin-top:6px;"></div>
-    <p class="muted">App sẽ tải về file index.html mới. Thay file này lên GitHub thì mật khẩu mới có hiệu lực trên mọi máy.</p>
-    <button class="btn" id="pwSave">Tạo file index.html mới</button>
+    <p class="muted">Mật khẩu mới có hiệu lực ngay trên máy này; các máy đã bật đồng bộ cùng mã sẽ tự nhận. Không cần tải file lên GitHub.</p>
+    <button class="btn" id="pwSave">Lưu mật khẩu mới</button>
     <button class="btn secondary" id="pwCancel">Hủy</button>
   </div>
 </div>
@@ -931,7 +931,7 @@ table.tr-t input[type=number]{width:120px; text-align:right;}
   <!-- ===================== TAB 6: TRÍCH TIỀN PT (bổ sung) ===================== -->
   <section class="tab" id="tab-trich">
   <div class="tr-root" id="trRoot">
-  <div class="tr-bar"><div class="t">Trích 6% cá nhân · phân bổ bộ phận hỗ trợ gián tiếp · chia tiền phẫu thuật mắt cho bác sĩ GMHS (BS 6 : nộp lại 4) · <b style="font-style:normal;color:var(--tr-accent)">Bản 27/12/2026 – v49</b></div>
+  <div class="tr-bar"><div class="t">Trích 6% cá nhân · phân bổ bộ phận hỗ trợ gián tiếp · chia tiền phẫu thuật mắt cho bác sĩ GMHS (BS 6 : nộp lại 4) · <b style="font-style:normal;color:var(--tr-accent)">Bản 27/12/2026 – v50</b></div>
     <div class="tr-month"><label for="trMonth">Kỳ tính</label><span class="tr-mwrap"><input type="text" id="trMonth" placeholder="Chọn tháng" autocomplete="off" title="Bấm để chọn tháng trên lịch, hoặc gõ tay"><button type="button" id="trMonthBtn" aria-label="Mở lịch chọn tháng" title="Mở lịch chọn tháng">📅</button><div id="trMonthPop" hidden></div></span><button class="tr-btn" id="trSavePeriod" type="button" style="background:var(--tr-good);border-color:var(--tr-good);margin-left:8px" title="Lưu toàn bộ file, ô tick và cấu hình của kỳ này">💾 Lưu kỳ tính</button><button class="tr-btn sec" id="trClose" type="button" title="Đóng thẻ 6 và quay về thẻ 1. Nhập dữ liệu">✕ Đóng · về trang chủ</button></div></div>
 
   <div id="trConfirm"></div>
@@ -2037,6 +2037,7 @@ async function exportFullBackup(){
   // Vai trò User: không xuất số liệu thẻ 5 (Thu nhập thực tế) và thẻ 6 (Trích tiền PT) ra file sao lưu
   const laUser = CURRENT_ROLE!=='admin';
   for(const k of keySet){
+    if(k===ADMIN_PW_KEY) continue; // không đưa mã băm mật khẩu vào file sao lưu
     if(laUser && (k.startsWith('trich:') || k.startsWith('income:'))) continue;
     const v = await sGet(k);
     if(v!==null && v!==undefined) entries[k] = v;
@@ -2214,7 +2215,7 @@ async function init(){
    PHÂN QUYỀN ADMIN / USER
    - Đây là khoá thao tác mềm phía trình duyệt (ẩn/khoá menu cấu hình),
      KHÔNG phải cơ chế bảo mật dữ liệu. Đổi mật khẩu Admin bằng cách
-     nút "Đổi mật khẩu" (vai trò Admin): app tạo file index.html mới để thay lên GitHub.
+     nút "Đổi mật khẩu" (vai trò Admin), có hiệu lực ngay.
      Mã nguồn chỉ chứa mã băm (PBKDF2), không chứa mật khẩu.
    - Kho "đợt dữ liệu" (batches) của User và Admin được lưu ĐỘC LẬP
      (batches:index:user / batches:index:admin) để hai vai trò nhập
@@ -2243,12 +2244,16 @@ async function pwDerive(pass, saltHex, iter){
   const bits = await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt, iterations:iter}, key, 256);
   return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,'0')).join('');
 }
+/* Mật khẩu do Admin đặt trong app được lưu (dạng mã băm) ở kho dữ liệu, đồng bộ nếu đã bật Mã đồng bộ.
+   Chưa đặt thì dùng mật khẩu ban đầu ADMIN_HASH. */
+const ADMIN_PW_KEY = 'admin:matkhau';
+async function adminHash(){ const v = await sGet(ADMIN_PW_KEY); return (v && /^\d+:[0-9a-f]{32}:[0-9a-f]{64}$/.test(v.hash)) ? v.hash : ADMIN_HASH; }
 async function checkAdminPass(pass){
-  const [iter, salt, hash] = ADMIN_HASH.split(':');
+  const [iter, salt, hash] = (await adminHash()).split(':');
   return (await pwDerive(pass, salt, +iter)) === hash;
 }
 
-/* Đổi mật khẩu: tạo index.html mới chứa mã băm mới */
+/* Đổi mật khẩu ngay trong app */
 function setupChangePassword(){
   const $id = x=>document.getElementById(x), box=$id('pwBox'), err=$id('pwErr'), ok=$id('pwSave');
   const close = ()=>{ box.style.display='none'; ['pwOld','pwNew','pwNew2'].forEach(x=>$id(x).value=''); err.textContent=''; };
@@ -2264,18 +2269,12 @@ function setupChangePassword(){
     ok.disabled=true;
     try{
       if(!(await checkAdminPass(o))){ err.textContent='Mật khẩu hiện tại không đúng.'; return; }
-      let html;
-      try{ const r=await fetch(location.pathname, {cache:'no-store'}); if(!r.ok) throw 0; html=await r.text(); }
-      catch(e){ err.textContent='Không tải được mã nguồn. Hãy mở app từ địa chỉ GitHub và kiểm tra mạng.'; return; }
-      const line = /const ADMIN_HASH = '[0-9a-f:]+';/;
-      if(!line.test(html)){ err.textContent='Không tìm thấy vị trí mật khẩu trong mã nguồn. Hãy bấm Ctrl + F5 rồi thử lại.'; return; }
       const salt=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
-      const hash=await pwDerive(n, salt, 600000);
-      html=html.replace(line, ()=>`const ADMIN_HASH = '600000:${salt}:${hash}';`);
-      const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([html],{type:'text/html'})); a.download='index.html';
-      document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+      const moi=`600000:${salt}:${await pwDerive(n, salt, 600000)}`;
+      const luu=await sSet(ADMIN_PW_KEY, {hash:moi, at:new Date().toISOString()});
+      if(!luu || (await adminHash())!==moi){ err.textContent='Trình duyệt chưa lưu được mật khẩu mới. Mật khẩu cũ vẫn dùng. '+storageErrorMessage(); return; }
       close();
-      alert('Đã tạo file index.html chứa mật khẩu mới.\n\nHãy thay file này lên GitHub. Mật khẩu mới CHỈ có hiệu lực sau khi thay file; trước đó vẫn dùng mật khẩu cũ.');
+      alert('Đã đổi mật khẩu Admin. Mật khẩu mới có hiệu lực ngay trên máy này.\n\nKhông cần tải file nào lên GitHub.');
     } catch(e){ err.textContent='Chưa đổi được mật khẩu: '+(e.message||e); }
     finally{ ok.disabled=false; }
   });
