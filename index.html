@@ -274,9 +274,10 @@ table.tr-t input[type=number]{width:120px; text-align:right;}
 <div id="pwBox" style="display:none; position:fixed; inset:0; background:rgba(20,48,74,.6); align-items:center; justify-content:center; z-index:998;">
   <div style="background:#fffdf8; border-radius:10px; padding:26px 30px; max-width:420px; width:90%;">
     <h2 style="margin-top:0;">Đổi mật khẩu Admin</h2>
-    <label>Mật khẩu hiện tại</label><input type="password" id="pwOld" autocomplete="current-password">
-    <label>Mật khẩu mới (ít nhất 10 ký tự)</label><input type="password" id="pwNew" autocomplete="new-password">
-    <label>Nhập lại mật khẩu mới</label><input type="password" id="pwNew2" autocomplete="new-password">
+    <label>Mật khẩu hiện tại</label><input type="password" style="width:100%; box-sizing:border-box;" id="pwOld" autocomplete="current-password">
+    <label>Mật khẩu mới (ít nhất 10 ký tự)</label><input type="password" style="width:100%; box-sizing:border-box;" id="pwNew" autocomplete="new-password">
+    <label>Nhập lại mật khẩu mới</label><input type="password" style="width:100%; box-sizing:border-box;" id="pwNew2" autocomplete="new-password">
+    <label style="display:flex; align-items:center; gap:6px; margin-top:6px; font-weight:normal;"><input type="checkbox" id="pwShow" style="width:auto;"> Hiện mật khẩu</label>
     <div id="pwErr" role="alert" style="color:var(--bad); font-size:13px; min-height:20px; margin-top:6px;"></div>
     <p class="muted">Mật khẩu mới có hiệu lực ngay trên máy này; các máy đã bật đồng bộ cùng mã sẽ tự nhận. Không cần tải file lên GitHub.</p>
     <button class="btn" id="pwSave">Lưu mật khẩu mới</button>
@@ -286,7 +287,7 @@ table.tr-t input[type=number]{width:120px; text-align:right;}
 <div id="loginGate" style="position:fixed; inset:0; background:var(--navy); display:flex; align-items:center; justify-content:center; z-index:999; font-family:'Times New Roman',Times,serif;">
   <div style="background:#fffdf8; border-radius:10px; padding:34px 36px; max-width:420px; width:90%; text-align:center; box-shadow:0 10px 40px rgba(0,0,0,.35);">
     <h1 style="font-size:19px; color:var(--navy); margin:0 0 4px;">Bồi dưỡng Phẫu thuật – Thủ thuật</h1>
-    <div class="muted" style="margin-bottom:22px;">Khoa Gây mê Hồi sức — chọn vai trò đăng nhập</div>
+    <div class="muted" style="margin-bottom:22px;">Khoa Gây mê Hồi sức — chọn vai trò đăng nhập · <b>bản v51</b></div>
     <div style="display:flex; flex-direction:column; gap:10px; text-align:left;">
       <label style="margin-bottom:0;">Vai trò</label>
       <select id="loginRoleSelect">
@@ -295,10 +296,12 @@ table.tr-t input[type=number]{width:120px; text-align:right;}
       </select>
       <div id="loginPassWrap" style="display:none;">
         <label>Mật khẩu Admin</label>
-        <input type="password" id="loginPassInput" placeholder="Nhập mật khẩu Admin">
+        <input type="password" id="loginPassInput" placeholder="Nhập mật khẩu Admin" style="width:100%; box-sizing:border-box;">
+        <label style="display:flex; align-items:center; gap:6px; margin-top:6px; font-weight:normal;"><input type="checkbox" id="loginShowPw" style="width:auto;"> Hiện mật khẩu</label>
       </div>
       <div id="loginError" style="color:var(--bad); font-size:12.5px; display:none;">Sai mật khẩu Admin — thử lại.</div>
       <button class="btn" id="btnLogin" style="margin-top:6px;">Vào ứng dụng</button>
+      <button class="btn secondary" id="btnGateClose" type="button">Thoát · vào bằng User</button>
       <div class="muted" style="font-size:11.5px; margin-top:4px;">Lưu ý: đây là khoá thao tác mềm để tránh sửa nhầm cấu hình, không phải bảo mật dữ liệu tuyệt đối (ứng dụng chạy phía trình duyệt). Dữ liệu giữa 2 vai trò dùng chung để đối chiếu số liệu.</div>
     </div>
   </div>
@@ -931,7 +934,7 @@ table.tr-t input[type=number]{width:120px; text-align:right;}
   <!-- ===================== TAB 6: TRÍCH TIỀN PT (bổ sung) ===================== -->
   <section class="tab" id="tab-trich">
   <div class="tr-root" id="trRoot">
-  <div class="tr-bar"><div class="t">Trích 6% cá nhân · phân bổ bộ phận hỗ trợ gián tiếp · chia tiền phẫu thuật mắt cho bác sĩ GMHS (BS 6 : nộp lại 4) · <b style="font-style:normal;color:var(--tr-accent)">Bản 27/12/2026 – v50</b></div>
+  <div class="tr-bar"><div class="t">Trích 6% cá nhân · phân bổ bộ phận hỗ trợ gián tiếp · chia tiền phẫu thuật mắt cho bác sĩ GMHS (BS 6 : nộp lại 4) · <b style="font-style:normal;color:var(--tr-accent)">Bản 27/12/2026 – v51</b></div>
     <div class="tr-month"><label for="trMonth">Kỳ tính</label><span class="tr-mwrap"><input type="text" id="trMonth" placeholder="Chọn tháng" autocomplete="off" title="Bấm để chọn tháng trên lịch, hoặc gõ tay"><button type="button" id="trMonthBtn" aria-label="Mở lịch chọn tháng" title="Mở lịch chọn tháng">📅</button><div id="trMonthPop" hidden></div></span><button class="tr-btn" id="trSavePeriod" type="button" style="background:var(--tr-good);border-color:var(--tr-good);margin-left:8px" title="Lưu toàn bộ file, ô tick và cấu hình của kỳ này">💾 Lưu kỳ tính</button><button class="tr-btn sec" id="trClose" type="button" title="Đóng thẻ 6 và quay về thẻ 1. Nhập dữ liệu">✕ Đóng · về trang chủ</button></div></div>
 
   <div id="trConfirm"></div>
@@ -2037,7 +2040,7 @@ async function exportFullBackup(){
   // Vai trò User: không xuất số liệu thẻ 5 (Thu nhập thực tế) và thẻ 6 (Trích tiền PT) ra file sao lưu
   const laUser = CURRENT_ROLE!=='admin';
   for(const k of keySet){
-    if(k===ADMIN_PW_KEY) continue; // không đưa mã băm mật khẩu vào file sao lưu
+    if(k.startsWith('admin:')) continue; // không đưa mã băm mật khẩu vào file sao lưu
     if(laUser && (k.startsWith('trich:') || k.startsWith('income:'))) continue;
     const v = await sGet(k);
     if(v!==null && v!==undefined) entries[k] = v;
@@ -2240,13 +2243,13 @@ window.addEventListener('pagehide', adminSessionTouch);
 
 async function pwDerive(pass, saltHex, iter){
   const salt = new Uint8Array(saltHex.match(/../g).map(x=>parseInt(x,16)));
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits']);
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(pass).normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt, iterations:iter}, key, 256);
   return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,'0')).join('');
 }
 /* Mật khẩu do Admin đặt trong app được lưu (dạng mã băm) ở kho dữ liệu, đồng bộ nếu đã bật Mã đồng bộ.
    Chưa đặt thì dùng mật khẩu ban đầu ADMIN_HASH. */
-const ADMIN_PW_KEY = 'admin:matkhau';
+const ADMIN_PW_KEY = 'admin:matkhau:2'; // đổi số cuối = đưa mật khẩu về ban đầu (khi quên), không ảnh hưởng dữ liệu
 async function adminHash(){ const v = await sGet(ADMIN_PW_KEY); return (v && /^\d+:[0-9a-f]{32}:[0-9a-f]{64}$/.test(v.hash)) ? v.hash : ADMIN_HASH; }
 async function checkAdminPass(pass){
   const [iter, salt, hash] = (await adminHash()).split(':');
@@ -2256,7 +2259,9 @@ async function checkAdminPass(pass){
 /* Đổi mật khẩu ngay trong app */
 function setupChangePassword(){
   const $id = x=>document.getElementById(x), box=$id('pwBox'), err=$id('pwErr'), ok=$id('pwSave');
-  const close = ()=>{ box.style.display='none'; ['pwOld','pwNew','pwNew2'].forEach(x=>$id(x).value=''); err.textContent=''; };
+  const show = on=>['pwOld','pwNew','pwNew2'].forEach(x=>$id(x).type=on?'text':'password');
+  $id('pwShow').addEventListener('change', e=>show(e.target.checked));
+  const close = ()=>{ box.style.display='none'; $id('pwShow').checked=false; show(false); ['pwOld','pwNew','pwNew2'].forEach(x=>$id(x).value=''); err.textContent=''; };
   $id('btnChangePw').addEventListener('click', ()=>{ if(CURRENT_ROLE!=='admin') return; box.style.display='flex'; $id('pwOld').focus(); });
   $id('pwCancel').addEventListener('click', close);
   ok.addEventListener('click', async ()=>{
@@ -2319,13 +2324,18 @@ function setupLoginGate(){
       btn.disabled = true;
       try{ dung = await checkAdminPass(passInput.value); }catch(e){ console.error(e); }
       btn.disabled = false;
-      if(!dung){ errEl.style.display = 'block'; return; }
+      if(!dung){
+        const v = await sGet(ADMIN_PW_KEY);
+        errEl.textContent = 'Sai mật khẩu Admin — thử lại. ' + (v && v.at ? 'Mật khẩu đã được đổi lúc '+new Date(v.at).toLocaleString('vi-VN')+'.' : 'Máy này chưa ghi nhận lần đổi mật khẩu nào: hãy dùng mật khẩu cũ.');
+        errEl.style.display = 'block'; return;
+      }
     }
     CURRENT_ROLE = role;
     // Chỉ nhớ lâu dài vai trò User; Admin chỉ nhớ trong phiên
     if(role==='admin'){ localStorage.removeItem(ROLE_KEY); adminSessionTouch(); }
     else { localStorage.setItem(ROLE_KEY, role); adminSessionClear(); }
     gate.style.display = 'none';
+    document.getElementById('loginShowPw').checked = false; passInput.type = 'password';
     passInput.value = '';
     errEl.style.display = 'none';
     applyRolePermissions();
@@ -2336,9 +2346,20 @@ function setupLoginGate(){
     passWrap.style.display = CURRENT_ROLE==='admin' ? '' : 'none';
     passInput.value = '';
     errEl.style.display = 'none';
+    document.getElementById('btnGateClose').textContent = CURRENT_ROLE==='admin' ? 'Đóng · tiếp tục dùng Admin' : 'Thoát · vào bằng User';
     gate.style.display = 'flex';
   });
 
+  const showPw = document.getElementById('loginShowPw'), closeBtn = document.getElementById('btnGateClose');
+  showPw.addEventListener('change', ()=>{ passInput.type = showPw.checked ? 'text' : 'password'; });
+  // Thoát màn hình đăng nhập: đang là Admin thì giữ nguyên, còn lại vào bằng User
+  function dongCong(){
+    passInput.value=''; showPw.checked=false; passInput.type='password'; errEl.style.display='none';
+    if(CURRENT_ROLE!=='admin'){ localStorage.setItem(ROLE_KEY,'user'); adminSessionClear(); }
+    gate.style.display='none'; applyRolePermissions();
+  }
+  closeBtn.addEventListener('click', dongCong);
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && gate.style.display!=='none') dongCong(); });
   passInput.addEventListener('keydown', e=>{ if(e.key==='Enter') document.getElementById('btnLogin').click(); });
   setupChangePassword();
 
@@ -5988,6 +6009,7 @@ if(navBtn) navBtn.addEventListener('click',()=>{ if(!STARTED) start(); else rend
     const b=document.querySelector('nav.tabs button[data-tab="import"]'); if(b) b.click();
     const g=document.getElementById('loginGate'), rs=document.getElementById('loginRoleSelect'), pw=document.getElementById('loginPassWrap'), pi=document.getElementById('loginPassInput'), er=document.getElementById('loginError');
     if(rs) rs.value='user'; if(pw) pw.style.display='none'; if(pi) pi.value=''; if(er) er.style.display='none';
+    { const x=document.getElementById('btnGateClose'); if(x) x.textContent='Thoát · vào bằng User'; }
     if(g) g.style.display='flex';
   }); })();
 /* Về trang chủ (thẻ 1) */
